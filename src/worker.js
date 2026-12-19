@@ -2,7 +2,7 @@
 // Notes live in KV only. Nothing here is public: every note route needs a
 // session cookie (owner) or the agent token (Muse checker). No secrets in code:
 // SETUP_CODE_HASH, SESSION_SECRET and AGENT_TOKEN_HASH are Worker secrets.
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 const SESSION_DAYS = 30;
 const MAX_BODY = 20000;
 
@@ -37,16 +37,21 @@ async function makeSession(env) {
   return payload + "." + (await hmac(env.SESSION_SECRET, payload));
 }
 async function validSession(env, request) {
-  const cookie = request.headers.get("cookie") || "";
-  const m = cookie.match(/(?:^|;\s*)mn_session=([^;]+)/);
-  if (!m) return false;
-  const [payload, sig] = decodeURIComponent(m[1]).split(".");
+  const auth = request.headers.get("authorization") || "";
+  let raw = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  if (!raw) {
+    const cookie = request.headers.get("cookie") || "";
+    const m = cookie.match(/(?:^|;\s*)mn_session=([^;]+)/);
+    if (!m) return false;
+    raw = decodeURIComponent(m[1]);
+  }
+  const [payload, sig] = raw.split(".");
   if (!payload || !sig || Number(payload) < Date.now()) return false;
   return timingSafeEqual(sig, await hmac(env.SESSION_SECRET, payload));
 }
 function sessionCookie(value, maxAge) {
   return "mn_session=" + encodeURIComponent(value) +
-    "; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=" + maxAge;
+    "; HttpOnly; Secure; SameSite=None; Partitioned; Path=/; Max-Age=" + maxAge;
 }
 function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
@@ -115,7 +120,7 @@ const PAGE = `<!doctype html>
 <title>MuseAi Notes</title>
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}
-body{margin:0;background:#0b0b10;color:#f2f2f5;font:16px/1.5 system-ui,sans-serif}
+html,body{width:100%;height:100%}body{margin:0;background:#0b0b10;color:#f2f2f5;font:16px/1.5 system-ui,sans-serif}
 main{max-width:760px;margin:0 auto;padding:28px 18px 60px}
 h1{font-size:34px;margin:0 0 4px}.sub{color:#a7a7b3;margin:0 0 22px}
 .card{background:#15151d;border:1px solid #2a2a36;border-radius:14px;padding:18px;margin:14px 0}
@@ -176,7 +181,10 @@ The emergency inbox itself is free.</p></div>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-async function api(path,opts){const r=await fetch(path,opts);
+let memSession="";
+function storeSession(v){memSession=v||"";try{if(v)localStorage.setItem("mn_session",v);else localStorage.removeItem("mn_session");}catch(e){}}
+function getSession(){if(memSession)return memSession;try{return localStorage.getItem("mn_session")||"";}catch(e){return "";}}
+async function api(path,opts){opts=opts||{};opts.credentials="include";opts.headers=Object.assign({},opts.headers||{});const t=getSession();if(t)opts.headers.authorization="Bearer "+t;const r=await fetch(path,opts);
   const d=await r.json().catch(()=>({}));return{r,d};}
 function show(id){for(const s of["setup","login","app"])
   $(s).classList.toggle("hidden",s!==id);}
@@ -204,13 +212,13 @@ $("setupBtn").onclick=async()=>{
     body:JSON.stringify({code:$("setupCode").value,
       passphrase:$("setupPass").value})});
   $("setupMsg").textContent=r.ok?"Done.":(d.error||"Setup failed");
-  $("setupMsg").className=r.ok?"ok":"err";if(r.ok)load();};
+  if(r.ok&&d.session)storeSession(d.session);$("setupMsg").className=r.ok?"ok":"err";if(r.ok)load();};
 $("loginBtn").onclick=async()=>{
   const{r,d}=await api("/api/login",{method:"POST",
     headers:{"content-type":"application/json"},
     body:JSON.stringify({passphrase:$("loginPass").value})});
   $("loginMsg").textContent=r.ok?"":(d.error||"Login failed");
-  $("loginMsg").className="err";if(r.ok)load();};
+  if(r.ok&&d.session)storeSession(d.session);$("loginMsg").className="err";if(r.ok)load();};
 $("sendBtn").onclick=async()=>{
   const{r,d}=await api("/api/notes",{method:"POST",
     headers:{"content-type":"application/json"},
@@ -221,7 +229,7 @@ $("sendBtn").onclick=async()=>{
   $("sendMsg").className=r.ok?"ok":"err";
   if(r.ok){$("title").value="";$("body").value="";
     $("emergency").checked=false;load();}};
-$("logoutBtn").onclick=async()=>{await api("/api/logout",{method:"POST"});load();};
+$("logoutBtn").onclick=async()=>{await api("/api/logout",{method:"POST"});storeSession("");load();};
 load();
 </script></body></html>`;
 
@@ -233,17 +241,13 @@ export default {
     if (path === "/health") {
       return json({ ok: true, service: "museai-notes", version: VERSION });
     }
-    if (path === "/" && request.method === "GET") {
+    if (["/","/embed","/gs","/full","/wide","/sites","/frame"].includes(path) && request.method === "GET") {
       return new Response(PAGE, {
         headers: {
           "content-type": "text/html; charset=utf-8",
           "cache-control": "no-store",
           "x-robots-tag": "noindex, nofollow",
-          "x-frame-options": "DENY",
           "referrer-policy": "no-referrer",
-          "content-security-policy":
-            "default-src 'self'; script-src 'self' 'unsafe-inline'; " +
-            "style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'",
         },
       });
     }
@@ -268,8 +272,9 @@ export default {
       const iterations = 100000;
       const hash = await pbkdf2(data.passphrase, salt, iterations);
       await env.NOTES_KV.put("auth:pass", JSON.stringify({ salt, hash, iterations }));
-      return json({ ok: true }, 200,
-        { "set-cookie": sessionCookie(await makeSession(env), SESSION_DAYS * 86400) });
+      const sess = await makeSession(env);
+      return json({ ok: true, session: sess }, 200,
+        { "set-cookie": sessionCookie(sess, SESSION_DAYS * 86400) });
     }
     if (path === "/api/login" && request.method === "POST") {
       if (await loginLocked(env)) {
@@ -288,8 +293,9 @@ export default {
         return json({ error: "Wrong passphrase" }, 403);
       }
       await env.NOTES_KV.delete("login:fail");
-      return json({ ok: true }, 200,
-        { "set-cookie": sessionCookie(await makeSession(env), SESSION_DAYS * 86400) });
+      const sess = await makeSession(env);
+      return json({ ok: true, session: sess }, 200,
+        { "set-cookie": sessionCookie(sess, SESSION_DAYS * 86400) });
     }
     if (path === "/api/logout" && request.method === "POST") {
       return json({ ok: true }, 200, { "set-cookie": sessionCookie("", 0) });
