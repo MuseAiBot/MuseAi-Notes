@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.2.0 - 2026-12-19
+- Deleted non-embeddable v0.1 Worker and KV, rebuilt permanent Google Sites embeddable Worker: no CSP/XFO on HTML, /embed /gs variants, partitioned cookie + bearer fallback, guarded storage.
+
+
 ## v0.1.0 - 2026-12-19
 
 - First release. Private emergency note inbox on a permanent Cloudflare
