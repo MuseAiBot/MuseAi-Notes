@@ -1,6 +1,6 @@
 {
   "name": "museai-notes",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Private emergency note inbox: permanent Cloudflare Worker, daily and 6-hour-silence checks, new-notes-only diff reports, Premium Badge Affiliates Flow badges.",
   "scripts": { "test": "node --test" },
