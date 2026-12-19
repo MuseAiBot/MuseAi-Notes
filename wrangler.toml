@@ -1,0 +1,10 @@
+# MuseAi Notes permanent Worker.
+# Real KV namespace id and secrets are set at deploy time and are never
+# committed. Secrets: SETUP_CODE_HASH, SESSION_SECRET, AGENT_TOKEN_HASH.
+name = "museai-notes"
+main = "src/worker.js"
+compatibility_date = "2026-12-19"
+
+[[kv_namespaces]]
+binding = "NOTES_KV"
+id = "REPLACE_AT_DEPLOY"
