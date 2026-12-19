@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MuseAi Notes: private emergency inbox</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#0b0b10;color:#f2f2f5;font:16px/1.55 system-ui,sans-serif}
+main{max-width:820px;margin:0 auto;padding:34px 18px 70px}
+h1{font-size:clamp(38px,7vw,64px);line-height:1.02;margin:0 0 10px}
+h1 span{color:#e11d2e}.sub{color:#a7a7b3;font-size:19px;max-width:640px}
+.card{background:#15151d;border:1px solid #2a2a36;border-radius:16px;padding:20px;margin:16px 0}
+label{display:block;font-size:13px;color:#a7a7b3;margin:12px 0 4px}
+input,textarea{width:100%;background:#0e0e14;color:#fff;border:1px solid #333344;border-radius:9px;padding:11px;font:inherit}
+textarea{min-height:120px}
+button{background:#e11d2e;color:#fff;border:0;border-radius:9px;padding:11px 18px;font:inherit;font-weight:700;cursor:pointer;margin-top:14px}
+.badge{display:inline-block;border:1px solid #3a3a4d;border-radius:99px;padding:3px 11px;margin:3px 3px 0 0;font-size:13px;color:#8b8b99}
+.badge.earned{color:#ffd166;border-color:#8a6d1f;background:#241c07}
+.meta{color:#8b8b99;font-size:13px}.note{border-top:1px solid #2a2a36;padding:12px 0}
+.tag{display:inline-block;background:#3a0d12;color:#ff8a94;border:1px solid #7f1d27;border-radius:99px;padding:1px 9px;font-size:12px;font-weight:700}
+img{max-width:100%;border-radius:14px}
+</style></head><body><main>
+<h1>MuseAi <span>Notes</span></h1>
+<p class="sub">A private emergency note inbox. Drop a note when chat is not
+reachable. Muse checks daily, and again after 6 hours of silence, and
+reports only what is new.</p>
+<img src="images/hero.png" alt="MuseAi Notes">
+<section class="card"><h2>Try the local demo</h2>
+<p class="meta">Demo only: these notes stay in this browser (localStorage).
+They do not reach Muse and are not the private inbox. The real inbox is
+passphrase-locked on a permanent Worker whose address is never published.</p>
+<label>Title</label><input id="title" maxlength="160">
+<label>Note</label><textarea id="body" maxlength="20000"></textarea>
+<label><input id="emergency" type="checkbox" style="width:auto"> Emergency flag</label>
+<button id="add">Save demo note</button>
+<div id="badges" style="margin-top:14px"></div>
+<div id="notes"></div></section>
+<section class="card"><h2>Free and premium</h2>
+<p>The emergency inbox is free. Badges for writing notes are free.
+Premium badges (Premium Inbox, Affiliate Note) live inside the one
+FedPromptly shop subscription through the Premium Badge Affiliates Flow:
+badges, achievements, premium, free trial, affiliate referrals. No second
+checkout, and no badge can be bought without earning it.</p>
+<p class="meta">Premium is not for sale until shop checkout is proven.</p>
+</section>
+</main><script src="app.js"></script></body></html>
