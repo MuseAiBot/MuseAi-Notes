@@ -55,11 +55,11 @@ that Muse checks on a schedule and reports only when something new arrives.
 - Session cookie is HttpOnly, Secure, SameSite=Strict, 30 days.
 - Every note route requires the session cookie; the agent routes require
   a bearer token. `/health` returns no note data and no counts.
-- `noindex` everywhere, framing denied. This is not a public page.
+- `noindex` everywhere, Google Sites embeddable per permanent Worker flow: HTML sends no CSP and no X-Frame-Options, cookie SameSite=None Secure Partitioned with bearer fallback. Private inbox, not a public page.
 
 ## Status
 
-v0.1.0, Dec 19, 2026. Repository built with GitHub Workflow 1
+v0.2.0, Dec 19, 2026. Repository built with GitHub Workflow 1
 (29 steps, README images first, issues last). Premium badges are
 designed and displayed but not for sale until the FedPromptly shop
 checkout is proven; nothing here charges anyone.
