@@ -241,8 +241,8 @@ export default {
     if (path === "/health") {
       return json({ ok: true, service: "museai-notes", version: VERSION });
     }
-    if (["/","/embed","/gs","/full","/wide","/sites","/frame"].includes(path) && request.method === "GET") {
-      return new Response(PAGE, {
+    if (["/","/embed","/gs","/full","/wide","/sites","/frame"].includes(path) && (request.method === "GET" || request.method === "HEAD")) {
+      return new Response(request.method === "HEAD" ? null : PAGE, {
         headers: {
           "content-type": "text/html; charset=utf-8",
           "cache-control": "no-store",
