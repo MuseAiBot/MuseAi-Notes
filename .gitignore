@@ -1,0 +1,10 @@
+# Private material: never commit
+agent.json
+cursor.json
+worker-url.txt
+setup-code.txt
+*.secret
+.env
+.wrangler/
+node_modules/
+__pycache__/
