@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+title: "MuseAi Notes"
+message: "Private emergency note inbox for Git-FED, checked daily and after 6 hours of silence."
+type: software
+authors:
+  - name: "Git-FED"
+  - name: "Muse3"
+version: "0.1.0"
+date-released: "2026-12-19"
+license: MIT
